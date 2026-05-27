@@ -1,86 +1,104 @@
+"""
+interface.py – Pygame rendering for the Hex board.
+"""
+ 
+from __future__ import annotations
+ 
+import math
+ 
 import pygame
 import pygame.gfxdraw
-import numpy as np
+ 
+from constants import BLACK, WHITE, GREEN, BLANK, PLAYER_COLORS
+ 
+ 
+_HEX_ANGLES_RAD: list[float] = [math.radians(i * 60 + 30) for i in range(6)]
 
-RED = (222, 29, 47)
-BLUE = (0, 121, 251)
-GREEN = (0, 255, 0)
-WHITE = (255, 255, 255)
-BLACK = (40, 40, 40)
-GRAY = (70, 70, 70)
-BLANK = (0, 0 , 0, 0)
 
 class Interface:
-    def __init__(self, size: int):
-        self.size = size
-        self.hexagon_radius = 20
-        self.x_offset, self.y_offset = 50, 50
-        self.screen = pygame.display.set_mode((self.x_offset + self.hexagon_radius * 2 * size + self.hexagon_radius * size,
-                                               self.y_offset + self.hexagon_radius * 1.75 * size))
+    """Manages the Pygame window and all draw operations."""
+ 
+    def __init__(self, size: int, hex_radius: int = 20, offset: int = 50) -> None:
+        self.size        = size
+        self.hex_radius  = hex_radius
+        self.offset      = offset
+ 
+        window_w = offset + hex_radius * 2 * size + hex_radius * size
+        window_h = offset + int(hex_radius * 1.75 * size)
+        self.screen = pygame.display.set_mode((window_w, window_h))
+ 
+        self._cell_colors: list[tuple[int, int, int]] = [WHITE] * (size * size)
+ 
+        # Bounding rectangles rebuilt each frame; used for hover detection
+        self._bounding_rects: list[pygame.Rect] = []
         
-        self.rects = []
-        self.colors = [WHITE] * (size ** 2)
-    
-    # are both coordinates and index needed?
-    def draw_hexagon(self, surface: pygame.Surface, coordinates: tuple, hex_index: int, outline_color: tuple = (40, 40, 40, 0)):
-        points = []
-        points_outline = []
-        outline_offset = 3
-        outline_overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
-        for i in range(6):
-            # TODO Pre calculate the coords
-            angle = np.radians(i * 60 + 30)
-            x = coordinates[0] + self.hexagon_radius * np.cos(angle)
-            y = coordinates[1] + self.hexagon_radius * np.sin(angle)
-            points.append((x, y))
-            x = coordinates[0] + (self.hexagon_radius + outline_offset) * np.cos(angle)
-            y = coordinates[1] + (self.hexagon_radius + outline_offset) * np.sin(angle)
-            points_outline.append((x, y))
-        pygame.gfxdraw.filled_polygon(surface, points, self.colors[hex_index])
-        pygame.gfxdraw.aapolygon(surface, points, BLACK)
-        pygame.gfxdraw.aapolygon(surface, points_outline, outline_color)
-        
-        x, y = coordinates
-        
-        self.rects.append(pygame.draw.rect(outline_overlay,
-                                           BLANK,
-                                           pygame.Rect(
-                                                x - self.hexagon_radius,
-                                                y - self.hexagon_radius,    
-                                                self.hexagon_radius * 2,
-                                                self.hexagon_radius * 2
-                                            ),
-                                           1
-                                           )
-                          )
-        
-        surface.blit(outline_overlay, (0, 0))
-        
-    def draw_board(self):
-        hex_index = 0
-        for row in range(self.size):
-            for col in range(self.size):
-                self.draw_hexagon(self.screen, self.get_coordinates(row, col), hex_index)
-                hex_index += 1
-
-    def get_coordinates(self, row: int, col: int) -> tuple:
-        x = self.x_offset + (2 * self.hexagon_radius * col) + self.hexagon_radius * row
-        y = self.y_offset + (1.75 * self.hexagon_radius * row)
-        
-        return (x, y)
-    
-    def get_hovered_hexagon(self):
-        mouse_pos = pygame.mouse.get_pos()
-        for idx, rect in enumerate(self.rects):
-            if rect.collidepoint(mouse_pos):
-                row = idx // self.size
-                col = idx % self.size
-                self.draw_hexagon(self.screen, self.get_coordinates(row, col), idx, GREEN)
-                return idx
+    def draw_board(self) -> None:
+        """Draw every cell"""
+        self._bounding_rects.clear()
+        for index in range(self.size * self.size):
+            row, col = divmod(index, self.size)
+            self._draw_hex(self._cell_center(row, col), index)
+ 
+    def highlight_hovered(self) -> int | None:
+        """
+        Highlight the cell under the mouse cursor.
+ 
+        Returns the hovered cell index, or None if no cell is hovered.
+        Must be called *after* draw_board so the rects are populated.
+        """
+        mouse = pygame.mouse.get_pos()
+        for index, rect in enumerate(self._bounding_rects):
+            if rect.collidepoint(mouse):
+                row, col = divmod(index, self.size)
+                self._draw_hex(self._cell_center(row, col), index, outline=GREEN)
+                return index
         return None
-    
-    def handle_click(self, pos):
-        for idx, rect in enumerate(self.rects):
-            if rect.collidepoint(pos):
-                return idx
-        return None
+ 
+    def place_stone(self, index: int, player: int) -> None:
+        """Record a player's move so future frames show the correct colour."""
+        self._cell_colors[index] = PLAYER_COLORS[player]
+        
+    def _cell_center(self, row: int, col: int) -> tuple[float, float]:
+        """Return the pixel centre of cell (row, col)."""
+        x = self.offset + 2 * self.hex_radius * col + self.hex_radius * row
+        y = self.offset + 1.75 * self.hex_radius * row
+        return x, y
+ 
+    def _hex_vertices(
+        self, cx: float, cy: float, radius: float
+    ) -> list[tuple[float, float]]:
+        return [
+            (cx + radius * math.cos(a), cy + radius * math.sin(a))
+            for a in _HEX_ANGLES_RAD
+        ]
+ 
+    def _draw_hex(
+        self,
+        center: tuple[float, float],
+        index:  int,
+        outline: tuple[int, int, int] = BLACK,
+    ) -> None:
+        cx, cy         = center
+        fill_color     = self._cell_colors[index]
+        inner_pts      = self._hex_vertices(cx, cy, self.hex_radius)
+        outer_pts      = self._hex_vertices(cx, cy, self.hex_radius + 3)
+ 
+        # Filled cell + anti-aliased inner border
+        pygame.gfxdraw.filled_polygon(self.screen, inner_pts, fill_color)
+        pygame.gfxdraw.aapolygon(self.screen, inner_pts, BLACK)
+ 
+        # Optional outer outline
+        if outline != BLACK:
+            overlay = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+            pygame.gfxdraw.aapolygon(overlay, outer_pts, outline)
+            self.screen.blit(overlay, (0, 0))
+ 
+        # Store bounding rect for hit-testing
+        self._bounding_rects.append(
+            pygame.Rect(
+                cx - self.hex_radius,
+                cy - self.hex_radius,
+                self.hex_radius * 2,
+                self.hex_radius * 2,
+            )
+        )
