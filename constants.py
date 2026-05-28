@@ -3,8 +3,6 @@
 # ── Players ──────────────────────────────────────────────────────────────────
 PLAYER_BLUE  = 0   # connects LEFT ↔ RIGHT
 PLAYER_RED   = 1   # connects TOP  ↔ BOTTOM
-EMPTY        = 0   # cell is unoccupied  (same value as PLAYER_BLUE intentionally;
-                   # emptiness is checked via board_state == EMPTY before reading player)
 
 # ── Colours (RGB) ─────────────────────────────────────────────────────────────
 RED    = (222,  29,  47)
