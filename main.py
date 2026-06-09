@@ -13,6 +13,7 @@ from board     import Board
 from interface import Interface
 from constants import PLAYER_BLUE, PLAYER_RED
 from mcts      import MCTS
+from mcts_config import ACTIVE_CONFIG
 
 
 BOARD_SIZE   = 11
@@ -29,7 +30,7 @@ def main() -> None:
     pygame.display.set_caption(WINDOW_TITLE)
     clock = pygame.time.Clock()
     
-    mode = MODE_PVP
+    mode = MODE_PVM
     if len(sys.argv) > 1:
         mode = sys.argv[1].lower()
 
@@ -65,8 +66,8 @@ def main() -> None:
                     current_player ^= 1
 
         if running and is_ai_turn(mode, current_player):
-            mcts = MCTS(board, player=current_player)
-            best_move = mcts.run(iterations=1000)
+            mcts = MCTS(board, player=current_player, config=ACTIVE_CONFIG)
+            best_move = mcts.run()
 
             if best_move is not None:
                 board.make_move(current_player, best_move)
