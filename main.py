@@ -1,33 +1,104 @@
-from interface import Interface, BLUE
-from logic import check_win, make_move
-from union_find import UnionFind
+"""
+main.py – Entry point for the Hex game.
+
+Two human players take turns clicking hexagons.
+The game ends when one player connects their edges.
+"""
+
+import sys
+
 import pygame
 
-def main():
-    print("Hello from hex-mcts!")
-    size = 11
-    player = 0
-    interface = Interface(size)
-    union_find = [UnionFind(size * size + 4) for _ in range(2)]
+from board     import Board
+from interface import Interface
+from constants import PLAYER_BLUE, PLAYER_RED
+from mcts      import MCTS
+
+
+BOARD_SIZE   = 11
+WINDOW_TITLE = "Hex"
+FPS          = 60
+
+MODE_PVP = "pvp"
+MODE_PVM = "pvm"
+MODE_MVM = "mvm"
+
+
+def main() -> None:
+    pygame.init()
+    pygame.display.set_caption(WINDOW_TITLE)
+    clock = pygame.time.Clock()
+    
+    mode = MODE_PVP
+    if len(sys.argv) > 1:
+        mode = sys.argv[1].lower()
+
+    if mode not in (MODE_PVP, MODE_PVM, MODE_MVM):
+        print("Usage: python main.py [pvp|pvm|mvm]")
+        sys.exit(1)
+
+    board     = Board(BOARD_SIZE)
+    interface = Interface(BOARD_SIZE)
+
+    current_player = PLAYER_BLUE
     running = True
+
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            elif event.type == pygame.MOUSEBUTTONUP:
-                if make_move(union_find[player], interface.colors, player, interface.get_hovered_hexagon()):
-                    if check_win(union_find[player], player):
-                        print(f"Player {player} wins!")
+
+            elif (
+                event.type == pygame.MOUSEBUTTONUP
+                and not is_ai_turn(mode, current_player)
+            ):
+                cell = interface.highlight_hovered()
+
+                if cell is not None and board.make_move(current_player, cell):
+                    interface.place_stone(cell, current_player)
+
+                    if board.check_win(current_player):
+                        name = "Blue" if current_player == PLAYER_BLUE else "Red"
+                        print(f"{name} wins!")
                         running = False
-                    player = 1 - player
-        
+
+                    current_player ^= 1
+
+        if running and is_ai_turn(mode, current_player):
+            mcts = MCTS(board, player=current_player)
+            best_move = mcts.run(iterations=1000)
+
+            if best_move is not None:
+                board.make_move(current_player, best_move)
+                interface.place_stone(best_move, current_player)
+
+                if board.check_win(current_player):
+                    name = "Blue" if current_player == PLAYER_BLUE else "Red"
+                    print(f"{name} wins!")
+                    running = False
+
+                current_player ^= 1
+
         interface.screen.fill((0, 0, 0))
         interface.draw_board()
-        interface.get_hovered_hexagon()
-        pygame.display.flip()
-        
-    pygame.quit()
 
+        if not is_ai_turn(mode, current_player):
+            interface.highlight_hovered()
+
+        pygame.display.flip()
+        clock.tick(FPS)
+
+    pygame.quit()
+    sys.exit()
+    
+def is_ai_turn(mode, player):
+    if mode == MODE_MVM:
+        return True
+
+    if mode == MODE_PVM:
+        return player == PLAYER_RED
+
+    return False
 
 if __name__ == "__main__":
     main()
