@@ -27,7 +27,7 @@ class Node:
         self.parent           = parent
         self.player           = player        # whose turn it is from this node
         self.children:        list["Node"]  = []
-        self.unexplored_moves: set[int]   = board.empty_cells()
+        self.unexplored_moves: list[int] = list(board.empty_cells())
         self.visits: int = 0
         self.wins:   int = 0
         
