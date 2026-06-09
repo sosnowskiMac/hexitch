@@ -12,3 +12,6 @@ wheels/
 # IDE files
 # VS Code
 .vscode/
+
+# profiling
+profile.out
