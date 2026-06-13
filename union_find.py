@@ -10,19 +10,33 @@ RIGHT  = -3
 TOP    = -2
 BOTTOM = -1
 
+import numpy as np
+
 
 class UnionFind:
-    """Weighted quick-union with path compression."""
+    """Weighted quick-union with path compression.
+
+    Internal arrays are numpy int32 so they can be read directly by the
+    Numba rollout kernel (zero-copy) and copied cheaply via .copy().
+    """
+
+    __slots__ = ("_parent", "_rank")
 
     def __init__(self, size: int) -> None:
-        self._parent: list[int] = list(range(size))
-        self._rank:   list[int] = [0] * size
+        self._parent = np.arange(size, dtype=np.int32)
+        self._rank   = np.zeros(size, dtype=np.int32)
 
     def find(self, node: int) -> int:
         """Return the root of *node* with path compression."""
-        if self._parent[node] != node:
-            self._parent[node] = self.find(self._parent[node])
-        return self._parent[node]
+        root = node
+        while self._parent[root] != root:
+            root = int(self._parent[root])
+        # path compression
+        while self._parent[node] != root:
+            nxt = int(self._parent[node])
+            self._parent[node] = root
+            node = nxt
+        return root
 
     def union(self, a: int, b: int) -> None:
         """Merge the sets containing *a* and *b* (union by rank)."""
