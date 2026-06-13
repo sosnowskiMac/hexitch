@@ -1,9 +1,5 @@
 """
-mcts.py – Monte Carlo Tree Search skeleton for Hex.
-
-Only the data structures and the parts of the algorithm that were
-already working are kept.  Unimplemented stubs (simulate / backpropagate
-/ best_child) are marked clearly so they are easy to fill in later.
+mcts.py – Monte Carlo Tree Search for Hex.
 """
 
 from __future__ import annotations
@@ -15,76 +11,74 @@ from typing import Optional
 
 import numpy as np
 
-from board import Board
-from node import Node
+from board      import Board
+from node       import Node
 from mcts_config import MCTSConfig, UCTVariant, BasicConfig, RaveConfig, ProgWideConfig
-from constants import PLAYER_BLUE, PLAYER_RED
+from constants  import PLAYER_BLUE, PLAYER_RED
+from rollout    import rollout_batch, rollout_with_moves, board_to_arrays
+
 
 class MCTS:
-    """
-    Monte Carlo Tree Search for Hex.
-
-    Usage::
-
-        mcts = MCTS(board, player=PLAYER_BLUE)
-        best_move = mcts.run(iterations=1000)
-    """
+    """Monte Carlo Tree Search for Hex."""
 
     def __init__(
         self,
-        board:                Board,
-        player:               int,
-        config:               MCTSConfig = BasicConfig(),
+        board:  Board,
+        player: int,
+        config: MCTSConfig = BasicConfig(),
     ) -> None:
-        self.root                 = Node(copy.deepcopy(board), config=config, player=player)
-        self.player               = player
-        self.config               = config
+        self.root   = Node(copy.deepcopy(board), config=config, player=player)
+        self.player = player
+        self.config = config
+        self._is_rave     = isinstance(config, RaveConfig)
+        self._is_progwide = isinstance(config, ProgWideConfig)
+        self._C           = config.exploration_constant
+
+    # ------------------------------------------------------------------ run
 
     def run(self) -> Optional[int]:
-        """
-        Run MCTS with specified config.
-
-        Returns the move (cell index) of the most-visited child of the root,
-        or None if the root has no children (terminal state).
-        """
         for _ in range(self.config.iterations):
-            node   = self._select(self.root)
-            node   = self._expand(node)
-            result, move_played = self._simulate(node)
-            self._backpropagate(node, result, move_played)
-
+            node                     = self._select(self.root)
+            node                     = self._expand(node)
+            result, moves_played     = self._simulate(node)
+            self._backpropagate(node, result, moves_played)
         return self._best_child(self.root)
 
+    # --------------------------------------------------------------- select
+
     def _select(self, node: Node) -> Node:
-        """Descend the tree, choosing the child with highest UCT value."""
+        C          = self._C
+        is_rave    = self._is_rave
+        rave_k     = self.config.k if is_rave else 0.0
+
         while node.is_fully_expanded and not node.is_leaf:
             if node.visits == 0:
                 return node
-            best_score = -1.0
+
+            best_score = -1e18
             best_child = None
             log_parent = math.log(node.visits)
 
+            amaf_v = node.amaf_visits if is_rave else None
+            amaf_w = node.amaf_wins   if is_rave else None
+
             for child in node.children:
-                if child.visits == 0:
-                    return child          # unvisited nodes always win, short-circuit
-                # not moved to separated func for performance reasons
-                if isinstance(self.config, RaveConfig):
-                    cfg  = self.config           # RaveConfig
-                    q    = child.wins / child.visits
-                    uct  = cfg.exploration_constant * math.sqrt(log_parent / child.visits)
+                cv = child.visits
+                if cv == 0:
+                    return child              # unvisited → always explore first
 
-                    if child.move is None or node.amaf_visits is None:
-                        score = q + uct
-                    else:
-                        av   = node.amaf_visits[child.move]
-                        aw   = node.amaf_wins[child.move]
-                        q_rave = aw / av if av > 0 else 0.0
+                q   = child.wins / cv
+                uct = C * math.sqrt(log_parent / cv)
 
-                        beta = math.sqrt(cfg.k / (3 * child.visits + cfg.k))
-                        score =  (1 - beta) * q + beta * q_rave + uct
+                if is_rave and child.move is not None and amaf_v is not None:
+                    av     = amaf_v[child.move]
+                    aw     = amaf_w[child.move]
+                    q_rave = aw / av if av > 0 else 0.0
+                    beta   = math.sqrt(rave_k / (3 * cv + rave_k))
+                    score  = (1.0 - beta) * q + beta * q_rave + uct
                 else:
-                    score = node.wins / node.visits + self.config.exploration_constant * math.sqrt(log_parent / node.visits)
-                    
+                    score  = q + uct
+
                 if score > best_score:
                     best_score = score
                     best_child = child
@@ -92,21 +86,23 @@ class MCTS:
             node = best_child
         return node
 
-    def _expand(self, node: Node) -> Node:
-        """Add one new child for a random unexplored move."""
-        if not node.unexplored_moves:
-            return node  # terminal node – nothing to expand
+    # --------------------------------------------------------------- expand
 
-        if isinstance(self.config, ProgWideConfig):
-            allowed = int(self.config.k * (node.visits ** self.config.alpha))
+    def _expand(self, node: Node) -> Node:
+        if not node.unexplored_moves:
+            return node
+
+        if self._is_progwide:
+            allowed = int(self.config.k * (max(node.visits, 1) ** self.config.alpha))
             if len(node.children) >= max(1, allowed):
                 return node
 
+        # pop a random unexplored move (O(1) swap-and-pop)
         idx  = random.randrange(len(node.unexplored_moves))
         move = node.unexplored_moves[idx]
         node.unexplored_moves[idx] = node.unexplored_moves[-1]
         node.unexplored_moves.pop()
-                
+
         child_board = copy.deepcopy(node.board)
         child_board.make_move(node.player, move)
 
@@ -114,45 +110,57 @@ class MCTS:
         node.children.append(child)
         return child
 
-    def _simulate(self, node: Node) -> float:
-        """
-        Roll out a random game from *node* and return the result.
-        Returns 1.0 if the current player wins, 0.0 if they lose.
-        """
-        board = copy.deepcopy(node.board)
-        player = node.player
-        moves = list(board.empty_cells())
-        moves_played: list[int] = []
-        
-        random.shuffle(moves)
-        
-        for move in moves:
-            board.make_move(player, move)
-            moves_played.append(move)
-            if board.check_win(player):
-                result = 1.0 if player == self.player else 0.0
-                return result, moves_played
-            player ^= 1
-        
-        return 0.0, moves_played  # draw (shouldn't happen)
+    # -------------------------------------------------------------- simulate
 
-    def _backpropagate(self, node: Node, result: float, moves_played: list[int]) -> None:
+    def _simulate(self, node: Node) -> tuple[float, list[int]]:
         """
-        Walk up the tree from *node* to the root, updating statistics.
+        Run one random rollout via the Numba kernel.
+
+        For RAVE we use rollout_with_moves which records the move sequence
+        inside the compiled kernel — no extra Python rollout needed.
         """
+        board = node.board
+        state, uf0p, uf0r, uf1p, uf1r, empty, n_empty = board_to_arrays(board)
+
+        if self._is_rave:
+            # reuse a per-MCTS buffer to avoid allocating per call
+            if not hasattr(self, '_move_buf') or len(self._move_buf) < n_empty:
+                self._move_buf = np.empty(board.size * board.size, dtype=np.int32)
+            result, n_played = rollout_with_moves(
+                state, uf0p, uf0r, uf1p, uf1r,
+                empty, n_empty, board.size,
+                node.player, self.player,
+                self._move_buf,
+            )
+            # pass a view — avoids list allocation; backprop reads it as numpy
+            moves_played = self._move_buf[:n_played]
+        else:
+            result = rollout_batch(
+                state, uf0p, uf0r, uf1p, uf1r,
+                empty, n_empty, board.size,
+                node.player, self.player,
+                1,
+            )
+            moves_played = []
+
+        return float(result), moves_played
+
+    # --------------------------------------------------------- backpropagate
+
+    def _backpropagate(self, node: Node, result: float, moves_played) -> None:
+        is_rave = self._is_rave
         while node is not None:
             node.visits += 1
             node.wins   += result
-            
-            if isinstance(self.config, RaveConfig) and node.amaf_visits is not None:
-                for move in moves_played:
-                    node.amaf_visits[move] += 1
-                    node.amaf_wins[move]   += result
-
+            if is_rave and node.amaf_visits is not None:
+                # moves_played is a numpy int32 view — use it directly
+                node.amaf_visits[moves_played] += 1
+                node.amaf_wins[moves_played]   += result
             node = node.parent
-    
+
+    # ----------------------------------------------------------- best_child
+
     def _best_child(self, node: Node) -> Optional[int]:
-        """Return the move of the most-visited child (robust child criterion)."""
         if not node.children:
             return None
         return max(node.children, key=lambda c: c.visits).move
