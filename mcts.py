@@ -70,18 +70,18 @@ class MCTS:
                 # not moved to separated func for performance reasons
                 if isinstance(self.config, RaveConfig):
                     cfg  = self.config           # RaveConfig
-                    q    = node.wins / node.visits
-                    uct  = cfg.exploration_constant * math.sqrt(log_parent / node.visits)
+                    q    = child.wins / child.visits
+                    uct  = cfg.exploration_constant * math.sqrt(log_parent / child.visits)
 
-                    if node.move is None or node.parent is None:
-                        return q + uct
+                    if child.move is None or node.amaf_visits is None:
+                        score = q + uct
+                    else:
+                        av   = node.amaf_visits[child.move]
+                        aw   = node.amaf_wins[child.move]
+                        q_rave = aw / av if av > 0 else 0.0
 
-                    av   = node.parent.amaf_visits[node.move]
-                    aw   = node.parent.amaf_wins[node.move]
-                    q_rave = aw / av if av > 0 else 0.0
-
-                    beta = math.sqrt(cfg.k / (3 * node.visits + cfg.k))
-                    score =  (1 - beta) * q + beta * q_rave + uct
+                        beta = math.sqrt(cfg.k / (3 * child.visits + cfg.k))
+                        score =  (1 - beta) * q + beta * q_rave + uct
                 else:
                     score = node.wins / node.visits + self.config.exploration_constant * math.sqrt(log_parent / node.visits)
                     
