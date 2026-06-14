@@ -1,0 +1,28 @@
+{
+  "match": {
+    "blue_agent": "UCT-BASE",
+    "red_agent": "UCT-RAVE",
+    "board_size": 11,
+    "n_games": 100,
+    "blue_wins": 0,
+    "red_wins": 100,
+    "blue_winrate": 0.0,
+    "red_winrate": 1.0,
+    "avg_move_ms": 204.237,
+    "std_move_ms": 139.959,
+    "avg_n_moves": 30.9
+  },
+  "hypothesis_test": {
+    "wins": 100,
+    "n": 100,
+    "win_rate": 1.0,
+    "H0_threshold": 0.65,
+    "z_stat": 7.338,
+    "p_value": 0.0,
+    "reject_H0": "True",
+    "ci_95": [
+      0.963,
+      1.0
+    ]
+  }
+}

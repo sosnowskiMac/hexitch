@@ -1,0 +1,2 @@
+blue_agent,red_agent,board_size,n_games,blue_wins,red_wins,blue_winrate,red_winrate,avg_move_ms,std_move_ms,avg_n_moves
+UCT-BASE,UCT-PW,11,100,100,0,1.0,0.0,38.47,26.758,71.4

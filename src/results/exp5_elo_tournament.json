@@ -1,0 +1,88 @@
+{
+  "matches": [
+    {
+      "blue_agent": "UCT-BASE",
+      "red_agent": "UCT-RAVE",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 0,
+      "red_wins": 100,
+      "blue_winrate": 0.0,
+      "red_winrate": 1.0,
+      "avg_move_ms": 159.467,
+      "std_move_ms": 108.64,
+      "avg_n_moves": 19.9
+    },
+    {
+      "blue_agent": "UCT-BASE",
+      "red_agent": "UCT-PW",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 100,
+      "red_wins": 0,
+      "blue_winrate": 1.0,
+      "red_winrate": 0.0,
+      "avg_move_ms": 32.035,
+      "std_move_ms": 23.463,
+      "avg_n_moves": 40.3
+    },
+    {
+      "blue_agent": "UCT-BASE",
+      "red_agent": "HEUR-BRIDGE",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 100,
+      "red_wins": 0,
+      "blue_winrate": 1.0,
+      "red_winrate": 0.0,
+      "avg_move_ms": 24.554,
+      "std_move_ms": 29.726,
+      "avg_n_moves": 40.6
+    },
+    {
+      "blue_agent": "UCT-RAVE",
+      "red_agent": "UCT-PW",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 100,
+      "red_wins": 0,
+      "blue_winrate": 1.0,
+      "red_winrate": 0.0,
+      "avg_move_ms": 136.682,
+      "std_move_ms": 119.524,
+      "avg_n_moves": 20.1
+    },
+    {
+      "blue_agent": "UCT-RAVE",
+      "red_agent": "HEUR-BRIDGE",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 100,
+      "red_wins": 0,
+      "blue_winrate": 1.0,
+      "red_winrate": 0.0,
+      "avg_move_ms": 130.844,
+      "std_move_ms": 129.445,
+      "avg_n_moves": 19.4
+    },
+    {
+      "blue_agent": "UCT-PW",
+      "red_agent": "HEUR-BRIDGE",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 93,
+      "red_wins": 7,
+      "blue_winrate": 0.93,
+      "red_winrate": 0.07,
+      "avg_move_ms": 7.959,
+      "std_move_ms": 8.112,
+      "avg_n_moves": 50.6
+    }
+  ],
+  "elo_ratings": {
+    "UCT-RAVE": 1912.253636959287,
+    "UCT-BASE": 1887.289609179367,
+    "UCT-PW": 1354.4502856332206,
+    "HEUR-BRIDGE": 846.0064682281264
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "match": {
+    "blue_agent": "UCT-BASE",
+    "red_agent": "UCT-PW",
+    "board_size": 11,
+    "n_games": 100,
+    "blue_wins": 100,
+    "red_wins": 0,
+    "blue_winrate": 1.0,
+    "red_winrate": 0.0,
+    "avg_move_ms": 38.47,
+    "std_move_ms": 26.758,
+    "avg_n_moves": 71.4
+  },
+  "time_test": {
+    "mean_a_ms": 57.872,
+    "mean_b_ms": 18.795,
+    "relative_diff_pct": -67.52,
+    "t_stat": 90.8564,
+    "p_value": 0.0
+  },
+  "effectiveness_test": {
+    "wins": 0,
+    "n": 100,
+    "win_rate": 0.0,
+    "H0_threshold": 0.45,
+    "z_stat": -9.0453,
+    "p_value": 1.0,
+    "reject_H0": "False",
+    "ci_95": [
+      0.0,
+      0.037
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "matches": [
+    {
+      "blue_agent": "UCT-BASE",
+      "red_agent": "UCT-RAVE",
+      "board_size": 7,
+      "n_games": 100,
+      "blue_wins": 5,
+      "red_wins": 95,
+      "blue_winrate": 0.05,
+      "red_winrate": 0.95,
+      "avg_move_ms": 111.119,
+      "std_move_ms": 73.562,
+      "avg_n_moves": 14.9
+    },
+    {
+      "blue_agent": "UCT-BASE",
+      "red_agent": "UCT-RAVE",
+      "board_size": 9,
+      "n_games": 100,
+      "blue_wins": 0,
+      "red_wins": 100,
+      "blue_winrate": 0.0,
+      "red_winrate": 1.0,
+      "avg_move_ms": 156.47,
+      "std_move_ms": 104.925,
+      "avg_n_moves": 20.0
+    },
+    {
+      "blue_agent": "UCT-BASE",
+      "red_agent": "UCT-RAVE",
+      "board_size": 11,
+      "n_games": 100,
+      "blue_wins": 0,
+      "red_wins": 100,
+      "blue_winrate": 0.0,
+      "red_winrate": 1.0,
+      "avg_move_ms": 200.052,
+      "std_move_ms": 136.208,
+      "avg_n_moves": 31.3
+    }
+  ],
+  "rave_winrates": {
+    "7×7": 0.95,
+    "9×9": 1.0,
+    "11×11": 1.0
+  },
+  "anova": {
+    "group_means": {
+      "7×7": 0.95,
+      "9×9": 1.0,
+      "11×11": 1.0
+    },
+    "F_stat": 5.2105,
+    "p_value": 0.005969,
+    "reject_H0": "True"
+  },
+  "diff_7x7_minus_11x11": -0.05
+}

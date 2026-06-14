@@ -1,0 +1,28 @@
+{
+  "match": {
+    "blue_agent": "UCT-RAVE",
+    "red_agent": "HEUR-BRIDGE",
+    "board_size": 11,
+    "n_games": 100,
+    "blue_wins": 100,
+    "red_wins": 0,
+    "blue_winrate": 1.0,
+    "red_winrate": 0.0,
+    "avg_move_ms": 167.753,
+    "std_move_ms": 166.879,
+    "avg_n_moves": 31.8
+  },
+  "hypothesis_test": {
+    "wins": 0,
+    "n": 100,
+    "win_rate": 0.0,
+    "H0_threshold": 0.35,
+    "z_stat": -7.338,
+    "p_value": 1.0,
+    "reject_H0": "False",
+    "ci_95": [
+      0.0,
+      0.037
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+blue_agent,red_agent,board_size,n_games,blue_wins,red_wins,blue_winrate,red_winrate,avg_move_ms,std_move_ms,avg_n_moves
+UCT-BASE,UCT-RAVE,7,100,5,95,0.05,0.95,111.119,73.562,14.9
+UCT-BASE,UCT-RAVE,9,100,0,100,0.0,1.0,156.47,104.925,20.0
+UCT-BASE,UCT-RAVE,11,100,0,100,0.0,1.0,200.052,136.208,31.3

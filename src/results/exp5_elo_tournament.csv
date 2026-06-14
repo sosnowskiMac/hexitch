@@ -1,0 +1,7 @@
+blue_agent,red_agent,board_size,n_games,blue_wins,red_wins,blue_winrate,red_winrate,avg_move_ms,std_move_ms,avg_n_moves
+UCT-BASE,UCT-RAVE,9,100,0,100,0.0,1.0,159.467,108.64,19.9
+UCT-BASE,UCT-PW,9,100,100,0,1.0,0.0,32.035,23.463,40.3
+UCT-BASE,HEUR-BRIDGE,9,100,100,0,1.0,0.0,24.554,29.726,40.6
+UCT-RAVE,UCT-PW,9,100,100,0,1.0,0.0,136.682,119.524,20.1
+UCT-RAVE,HEUR-BRIDGE,9,100,100,0,1.0,0.0,130.844,129.445,19.4
+UCT-PW,HEUR-BRIDGE,9,100,93,7,0.93,0.07,7.959,8.112,50.6
