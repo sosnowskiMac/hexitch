@@ -50,6 +50,7 @@ class MCTS:
         C          = self._C
         is_rave    = self._is_rave
         rave_k     = self.config.k if is_rave else 0.0
+        root_player = self.player
 
         while node.is_fully_expanded and not node.is_leaf:
             if node.visits == 0:
@@ -62,18 +63,30 @@ class MCTS:
             amaf_v = node.amaf_visits if is_rave else None
             amaf_w = node.amaf_wins   if is_rave else None
 
+            # wins are accumulated from the root player's perspective; when it is
+            # the opponent's turn at this node, the chooser wants to MINIMISE the
+            # root's win rate, so children are evaluated from their perspective.
+            flip = (node.player != root_player)
+
             for child in node.children:
                 cv = child.visits
                 if cv == 0:
                     return child              # unvisited → always explore first
 
                 q   = child.wins / cv
+                if flip:
+                    q = 1.0 - q
                 uct = C * math.sqrt(log_parent / cv)
 
                 if is_rave and child.move is not None and amaf_v is not None:
                     av     = amaf_v[child.move]
                     aw     = amaf_w[child.move]
-                    q_rave = aw / av if av > 0 else 0.0
+                    if av > 0:
+                        q_rave = aw / av
+                        if flip:
+                            q_rave = 1.0 - q_rave
+                    else:
+                        q_rave = 0.0
                     beta   = math.sqrt(rave_k / (3 * cv + rave_k))
                     score  = (1.0 - beta) * q + beta * q_rave + uct
                 else:
@@ -149,13 +162,22 @@ class MCTS:
 
     def _backpropagate(self, node: Node, result: float, moves_played) -> None:
         is_rave = self._is_rave
+        if is_rave:
+            # AMAF must credit each node only with the moves played by the player
+            # to move at that node. The rollout starts with the leaf's player and
+            # alternates, so even-offset moves belong to the leaf player and
+            # odd-offset moves to the opponent. Nodes sharing the leaf's parity
+            # use the even moves, the others use the odd moves.
+            leaf_player = node.player
+            moves_even  = moves_played[0::2]
+            moves_odd   = moves_played[1::2]
         while node is not None:
             node.visits += 1
             node.wins   += result
             if is_rave and node.amaf_visits is not None:
-                # moves_played is a numpy int32 view — use it directly
-                node.amaf_visits[moves_played] += 1
-                node.amaf_wins[moves_played]   += result
+                sel = moves_even if node.player == leaf_player else moves_odd
+                node.amaf_visits[sel] += 1
+                node.amaf_wins[sel]   += result
             node = node.parent
 
     # ----------------------------------------------------------- best_child
