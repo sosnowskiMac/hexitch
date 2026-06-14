@@ -65,6 +65,7 @@ class GameResult:
     winner:      int           # 0=blue, 1=red
     n_moves:     int
     move_times:  list[float]   # per-move wall time [ms]
+    move_agents: list[str]     # agent name that made each move (parallel to move_times)
     board_size:  int
     blue_agent:  str
     red_agent:   str
@@ -128,9 +129,12 @@ def play_game(
     player  = PLAYER_BLUE
     n_moves = 0
     move_times: list[float] = []
+    move_agents: list[str]  = []
     last_opp: Optional[int] = None
 
     while True:
+        mover_name = blue_name if player == PLAYER_BLUE else red_name
+
         t0   = time.perf_counter()
         move = agents[player].select_move(board, player, last_opp)
         dt   = (time.perf_counter() - t0) * 1000   # ms
@@ -144,6 +148,7 @@ def play_game(
             board.make_move(player, move)
 
         move_times.append(dt)
+        move_agents.append(mover_name)
         n_moves += 1
         last_opp = move
 
@@ -152,6 +157,7 @@ def play_game(
                 winner=player,
                 n_moves=n_moves,
                 move_times=move_times,
+                move_agents=move_agents,
                 board_size=board_size,
                 blue_agent=blue_name,
                 red_agent=red_name,
@@ -176,8 +182,8 @@ def run_match(
 
     all_times: list[float] = []
     all_n_moves: list[int] = []
-    blue_wins = 0
-    red_wins  = 0
+    a_wins = 0   # wins of agent_a  (reported as blue_wins)
+    b_wins = 0   # wins of agent_b  (reported as red_wins)
     games: list[GameResult] = []
 
     for i in range(n_games):
@@ -193,10 +199,13 @@ def run_match(
         result = play_game(board_size, blue_agent, red_agent, blue_name, red_name)
         games.append(result)
 
-        if result.winner == 0:   # blue won
-            blue_wins += 1
+        # count the win by AGENT, not by board side — sides alternate each game,
+        # so counting by side would mix the two agents (and bake in first-mover bias).
+        winner_name = result.blue_agent if result.winner == 0 else result.red_agent
+        if winner_name == agent_a_name:
+            a_wins += 1
         else:
-            red_wins += 1
+            b_wins += 1
 
         all_times.extend(result.move_times)
         all_n_moves.append(result.n_moves)
@@ -213,8 +222,8 @@ def run_match(
         red_agent=agent_b_name,
         board_size=board_size,
         n_games=n_games,
-        blue_wins=blue_wins,
-        red_wins=red_wins,
+        blue_wins=a_wins,
+        red_wins=b_wins,
         avg_move_ms=float(np.mean(all_times)),
         std_move_ms=float(np.std(all_times)),
         avg_n_moves=float(np.mean(all_n_moves)),
@@ -527,9 +536,11 @@ def exp2_pw_vs_base(n_games: int, iterations: int, board_size: int = 11) -> None
 
     mr = run_match("UCT-BASE", "UCT-PW", board_size, n_games, iterations)
 
-    base_times = [t for g in mr.games for t in g.move_times if g.blue_agent == "UCT-BASE"]
-    pw_times   = [t for g in mr.games for t in g.move_times if g.blue_agent == "UCT-PW"
-                  or g.red_agent == "UCT-PW"]
+    # split move times by the agent that actually made each move (sides alternate)
+    base_times = [t for g in mr.games for t, a in zip(g.move_times, g.move_agents)
+                  if a == "UCT-BASE"]
+    pw_times   = [t for g in mr.games for t, a in zip(g.move_times, g.move_agents)
+                  if a == "UCT-PW"]
 
     time_stat   = time_ttest(base_times, pw_times)
     effect_stat = proportion_test(mr.red_wins, mr.n_games, p0=0.45)   # H0: PW ≤ 45%
@@ -584,9 +595,14 @@ def exp4_board_size_effect(n_games: int, iterations: int) -> None:
         results.append(mr)
         rave_wr[f"{sz}×{sz}"] = mr.red_winrate
 
-    # ANOVA on win rates across sizes
-    groups = {f"{sz}×{sz}": [1 if g.winner == 1 else 0 for g in r.games]
-              for sz, r in zip(sizes, results)}
+    # ANOVA on RAVE win/loss (by agent, not by board side) across sizes
+    groups = {
+        f"{sz}×{sz}": [
+            1 if (g.blue_agent if g.winner == 0 else g.red_agent) == "UCT-RAVE" else 0
+            for g in r.games
+        ]
+        for sz, r in zip(sizes, results)
+    }
     anova  = anova_test(groups)
 
     print(f"\n  Win rates RAVE per size: { {k: f'{v:.1%}' for k, v in rave_wr.items()} }")
