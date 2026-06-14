@@ -1,0 +1,61 @@
+{
+  "board_size": 9,
+  "iterations": 1000,
+  "n_games": 100,
+  "results": [
+    {
+      "k": 1.0,
+      "alpha": 0.4,
+      "allowed_root_at_iter": 15,
+      "pw_winrate": 0.0,
+      "pw_mean_ms": 13.524,
+      "base_mean_ms": 46.169,
+      "time_saving_pct": 70.71
+    },
+    {
+      "k": 1.5,
+      "alpha": 0.4,
+      "allowed_root_at_iter": 23,
+      "pw_winrate": 0.0,
+      "pw_mean_ms": 13.247,
+      "base_mean_ms": 44.16,
+      "time_saving_pct": 70.0
+    },
+    {
+      "k": 1.5,
+      "alpha": 0.5,
+      "allowed_root_at_iter": 47,
+      "pw_winrate": 0.0,
+      "pw_mean_ms": 14.796,
+      "base_mean_ms": 44.257,
+      "time_saving_pct": 66.57
+    },
+    {
+      "k": 2.0,
+      "alpha": 0.5,
+      "allowed_root_at_iter": 63,
+      "pw_winrate": 0.12,
+      "pw_mean_ms": 18.658,
+      "base_mean_ms": 44.303,
+      "time_saving_pct": 57.89
+    },
+    {
+      "k": 3.0,
+      "alpha": 0.5,
+      "allowed_root_at_iter": 94,
+      "pw_winrate": 0.29,
+      "pw_mean_ms": 30.657,
+      "base_mean_ms": 44.213,
+      "time_saving_pct": 30.66
+    },
+    {
+      "k": 1.5,
+      "alpha": 0.6,
+      "allowed_root_at_iter": 94,
+      "pw_winrate": 0.26,
+      "pw_mean_ms": 25.819,
+      "base_mean_ms": 44.226,
+      "time_saving_pct": 41.62
+    }
+  ]
+}
